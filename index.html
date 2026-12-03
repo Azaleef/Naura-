@@ -34,12 +34,19 @@
     }
   </script>
 
-  <!-- Leaflet CSS & JS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- Leaflet CSS (Multi-CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" />
+  <!-- Leaflet JS (Primary + Fallback CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
+  <script>
+    if (typeof window.L === 'undefined') {
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,25 +60,26 @@
       color: #0f2e1d;
     }
     #indonesia-map {
-      height: 580px;
+      height: 560px;
       width: 100%;
+      background-color: #dbeafe;
       z-index: 1;
     }
     @media (max-width: 768px) {
       #indonesia-map {
-        height: 430px;
+        height: 420px;
       }
     }
     .province-label {
-      background: rgba(15, 46, 29, 0.86);
+      background: rgba(15, 46, 29, 0.9);
       color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.4);
       border-radius: 4px;
-      padding: 1px 5px;
+      padding: 2px 6px;
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
     .nav-btn.active {
       background-color: #ea580c;
@@ -186,7 +194,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-100">
           <div>
             <h2 class="text-xl md:text-2xl font-extrabold text-forest-900">PETA RISIKO KEBAKARAN HUTAN INDONESIA</h2>
-            <p class="text-sm text-slate-600">Klik provinsi mana pun di seluruh Indonesia untuk melihat analisis cuaca, hotspot, tingkat risiko, dan rekomendasi pencegahan.</p>
+            <p class="text-sm text-slate-600">Klik titik atau wilayah provinsi mana pun di seluruh Indonesia untuk melihat analisis cuaca, hotspot, tingkat risiko, dan rekomendasi pencegahan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="resetIndonesiaView()" class="px-3 py-2 bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold rounded-lg transition">
@@ -346,11 +354,4 @@
             <h3 class="text-xl font-extrabold text-forest-900">Fokus Pemantauan Terperinci: Jawa Timur & Kawasan Konservasi</h3>
             <p class="text-sm text-slate-600">Klik salah satu kawasan konservasi prioritas di bawah ini untuk memusatkan peta ke lokasi ekosistem terkait.</p>
           </div>
-          <button onclick="focusEastJava()" class="px-4 py-2 bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold rounded-xl transition shrink-0">
-            Tampilkan Marker Kab/Kota Jatim
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div onclick="zoomToConservation(-7.731, 112.578, 'Gunung Arjuno-Welirang')" class="cursor-pointer group bg-forest-50 hover:bg-forest-100 border border-emerald-200 rounded-xl p-4 transition">
-            <div c
+          <button onclick="focusEastJava(
