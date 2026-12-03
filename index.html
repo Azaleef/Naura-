@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOREST ALERT INDONESIA — Sistem Pemantauan & Peringatan Dini Karhutla Nasional</title>
+  <meta name="description" content="Platform digital pemantauan risiko kebakaran hutan dan lahan seluruh Indonesia, perlindungan keanekaragaman hayati, dan edukasi bioetika lingkungan." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              950: '#081c11',
+              900: '#0f2e1d',
+              800: '#16422b',
+              700: '#1e5b3b',
+              600: '#27764d',
+              500: '#329360',
+              100: '#e6f4ec',
+              50: '#f3faf6',
+            },
+            alert: {
+              600: '#ea580c',
+              500: '#f97316',
+              100: '#ffedd5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f3faf6;
+      color: #0f2e1d;
+    }
+    #indonesia-map {
+      height: 580px;
+      width: 100%;
+      z-index: 1;
+    }
+    @media (max-width: 768px) {
+      #indonesia-map {
+        height: 430px;
+      }
+    }
+    .province-label {
+      background: rgba(15, 46, 29, 0.86);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    .nav-btn.active {
+      background-color: #ea580c;
+      color: #ffffff;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #1e5b3b;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP STATUS BAR -->
+  <div class="bg-forest-950 text-emerald-100 text-xs py-2 px-4 border-b border-forest-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-alert-500 animate-pulse"></span>
+        <span><strong>SISTEM PEMANTAUAN NASIONAL</strong> — Cakupan 38 Provinsi Indonesia (Sumatra hingga Papua)</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded font-semibold">MODE DATA SIMULASI (DEMO)</span>
+        <span id="live-clock" class="text-emerald-300 font-mono"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN NAVBAR -->
+  <header class="bg-forest-900 text-white sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('peta')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-alert-600 flex items-center justify-center font-extrabold text-white text-lg shadow">
+          FA
+        </div>
+        <div>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight leading-none">FOREST ALERT INDONESIA</h1>
+          <p class="text-[11px] text-emerald-300 mt-0.5">Protect Our Forest, Protect Our Future.</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-1.5 text-sm font-semibold">
+        <button onclick="switchTab('peta')" data-tab="peta" class="nav-btn active px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Peta Risiko</button>
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Dashboard Nasional</button>
+        <button onclick="switchTab('ews')" data-tab="ews" class="nav-btn px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Early Warning</button>
+        <button onclick="switchTab('biodiversity')" data-tab="biodiversity" class="nav-btn px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Biodiversity</button>
+        <button onclick="switchTab('laporan')" data-tab="laporan" class="nav-btn px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Laporan Masyarakat</button>
+        <button onclick="switchTab('bioetika')" data-tab="bioetika" class="nav-btn px-3.5 py-2 rounded-lg transition hover:bg-forest-800">Bioetika Lingkungan</button>
+      </nav>
+
+      <!-- Mobile Menu Button -->
+      <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-forest-800 hover:bg-forest-700 text-white" aria-label="Buka Menu">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-forest-800 px-4 pb-4 pt-2 space-y-1.5 border-t border-forest-700">
+      <button onclick="switchTab('peta')" data-tab="peta" class="nav-btn active block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Peta Risiko Indonesia</button>
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Dashboard Pemantauan Nasional</button>
+      <button onclick="switchTab('ews')" data-tab="ews" class="nav-btn block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Early Warning System</button>
+      <button onclick="switchTab('biodiversity')" data-tab="biodiversity" class="nav-btn block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Biodiversity Protection</button>
+      <button onclick="switchTab('laporan')" data-tab="laporan" class="nav-btn block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Laporan Masyarakat</button>
+      <button onclick="switchTab('bioetika')" data-tab="bioetika" class="nav-btn block w-full text-left px-3 py-2 rounded-lg text-sm font-semibold">Edukasi Bioetika Lingkungan</button>
+    </div>
+  </header>
+
+  <!-- HERO BANNER -->
+  <section class="relative bg-forest-900 text-white overflow-hidden">
+    <img
+      src="https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1800&q=80"
+      alt="Hutan Hujan Tropis Indonesia"
+      class="absolute inset-0 w-full h-full object-cover opacity-25"
+    />
+    <div class="relative max-w-7xl mx-auto px-4 py-8 md:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="max-w-2xl">
+        <span class="inline-block bg-alert-600 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+          Detect the Risk, Protect the Biodiversity, Preserve the Future.
+        </span>
+        <h2 class="text-2xl md:text-4xl font-extrabold leading-tight">
+          Pemantauan & Peringatan Dini Kebakaran Hutan Seluruh Nusantara
+        </h2>
+        <p class="text-emerald-100 text-sm md:text-base mt-2 leading-relaxed">
+          Sistem pemantauan geospasial terpadu dari Sumatra, Jawa, Kalimantan, Sulawesi, Bali-Nusa Tenggara, Maluku, hingga Papua dengan fokus pemantauan terperinci kawasan konservasi Jawa Timur.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button onclick="focusEastJava()" class="bg-alert-600 hover:bg-alert-500 text-white font-bold px-4 py-3 rounded-xl shadow-lg text-sm transition flex items-center gap-2">
+          <span>Fokus Prioritas: Jawa Timur</span>
+        </button>
+        <button onclick="resetIndonesiaView()" class="bg-white/15 hover:bg-white/25 backdrop-blur border border-white/30 text-white font-semibold px-4 py-3 rounded-xl text-sm transition">
+          Tampilan Seluruh Indonesia
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: PETA RISIKO KEBAKARAN HUTAN INDONESIA              -->
+    <!-- ========================================================= -->
+    <section id="tab-peta" class="tab-content space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-4 md:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-100">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-forest-900">PETA RISIKO KEBAKARAN HUTAN INDONESIA</h2>
+            <p class="text-sm text-slate-600">Klik provinsi mana pun di seluruh Indonesia untuk melihat analisis cuaca, hotspot, tingkat risiko, dan rekomendasi pencegahan.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="resetIndonesiaView()" class="px-3 py-2 bg-forest-800 hover:bg-forest-700 text-white text-xs font-bold rounded-lg transition">
+              Reset Peta Nasional
+            </button>
+            <button onclick="focusEastJava()" class="px-3 py-2 bg-alert-600 hover:bg-alert-500 text-white text-xs font-bold rounded-lg transition">
+              Zoom Jawa Timur (Prioritas)
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTER & SEARCH CONTROLS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-4">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold text-forest-900 mb-1">Cari Provinsi / Kabupaten / Kota</label>
+            <input
+              type="text"
+              id="search-location"
+              oninput="handleLocationSearch()"
+              placeholder="Contoh: Jawa Timur, Malang, Riau, Kutai, Jayapura..."
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest-900 mb-1">Filter Provinsi</label>
+            <select id="filter-province" onchange="applyMapFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-forest-600">
+              <option value="ALL">Semua Provinsi (38)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest-900 mb-1">Tingkat Risiko</label>
+            <select id="filter-risk" onchange="applyMapFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-forest-600">
+              <option value="ALL">Semua Tingkat Risiko</option>
+              <option value="Sangat Tinggi">Sangat Tinggi (Merah)</option>
+              <option value="Tinggi">Tinggi (Oranye)</option>
+              <option value="Sedang">Sedang (Kuning)</option>
+              <option value="Rendah">Rendah (Hijau)</option>
+              <option value="Belum Tersedia">Data Belum Tersedia (Abu-abu)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-forest-900 mb-1">Periode Pemantauan</label>
+            <select id="filter-period" onchange="applyMapFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-forest-600">
+              <option value="24h">24 Jam Terakhir (Simulasi)</option>
+              <option value="7d">7 Hari Terakhir (Simulasi)</option>
+              <option value="30d">30 Hari Terakhir (Simulasi)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- MAP + SIDE DETAIL PANEL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- MAP COLUMN -->
+          <div class="lg:col-span-8 space-y-3">
+            <div class="rounded-xl overflow-hidden border-2 border-forest-800 shadow-md relative">
+              <div id="indonesia-map"></div>
+            </div>
+
+            <!-- LEGEND & CLASSIFICATION METHODOLOGY -->
+            <div class="bg-forest-50 border border-emerald-200 rounded-xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-forest-900">Indikator Tingkat Risiko (FWI / Spasial Terpadu)</span>
+                <span class="text-[11px] text-slate-600">Sumber Rujukan: BMKG, BNPB, SiPongi+ Kemenhut, InaRISK</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-semibold">
+                <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                  <span class="w-4 h-4 rounded-sm bg-green-600 shrink-0"></span>
+                  <span>Risiko Rendah</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                  <span class="w-4 h-4 rounded-sm bg-yellow-400 shrink-0"></span>
+                  <span>Risiko Sedang</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                  <span class="w-4 h-4 rounded-sm bg-orange-500 shrink-0"></span>
+                  <span>Risiko Tinggi</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                  <span class="w-4 h-4 rounded-sm bg-red-600 shrink-0"></span>
+                  <span>Sangat Tinggi</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                  <span class="w-4 h-4 rounded-sm bg-gray-400 shrink-0"></span>
+                  <span>Belum Tersedia</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-2">
+                <strong>Metode Klasifikasi:</strong> Indeks risiko dihitung berdasarkan kombinasi anomali suhu permukaan (&gt;33°C), kelembapan relatif (&lt;45%), hari tanpa hujan berturut-turut, kerentanan tutupan lahan (gambut/savana), serta deteksi titik panas (hotspot) satelit.
+              </p>
+            </div>
+          </div>
+
+          <!-- PROVINCE DETAIL PANEL -->
+          <div class="lg:col-span-4 bg-forest-50 border border-emerald-200 rounded-xl p-4 md:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-emerald-200 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-forest-700">Detail Informasi Wilayah</span>
+                <h3 id="detail-name" class="text-lg font-extrabold text-forest-900">Jawa Timur (Wilayah Prioritas)</h3>
+              </div>
+              <span id="detail-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-orange-500 text-white">Tinggi</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Wilayah Pulau</span>
+                <strong id="detail-region" class="text-forest-900 text-sm">Jawa</strong>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Jumlah Kab/Kota</span>
+                <strong id="detail-regencies-count" class="text-forest-900 text-sm">38 Kab/Kota</strong>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Suhu Udara</span>
+                <strong id="detail-temp" class="text-alert-600 text-sm">33.4 °C</strong>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Kelembapan</span>
+                <strong id="detail-humidity" class="text-forest-900 text-sm">44%</strong>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Curah Hujan</span>
+                <strong id="detail-rain" class="text-forest-900 text-sm">2 mm/hari</strong>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-emerald-100">
+                <span class="text-slate-500 block">Hotspot (Simulasi)</span>
+                <strong id="detail-hotspot" class="text-red-600 text-sm">14 Titik</strong>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-lg border border-emerald-100 text-xs space-y-1.5">
+              <div class="font-bold text-forest-900">Wilayah Rawan Kebakaran:</div>
+              <p id="detail-areas" class="text-slate-700 leading-relaxed">
+                Gunung Arjuno-Welirang, Bromo-Tengger-Semeru, TN Baluran (Situbondo), TN Alas Purwo (Banyuwangi), Pegunungan Ijen, dan hutan jati Bojonegoro-Ngawi.
+              </p>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs space-y-1">
+              <div class="font-bold text-amber-900">Rekomendasi Pencegahan:</div>
+              <p id="detail-recommendation" class="text-amber-800 leading-relaxed">
+                Tingkatkan patroli terpadu pada jalur pendakian dan zona savana kering, larang pembukaan lahan dengan pembakaran, serta siagakan embung air dan sekat bakar di batas kawasan konservasi.
+              </p>
+            </div>
+
+            <div class="text-[11px] text-slate-500 border-t border-emerald-200 pt-2.5 space-y-1">
+              <div><strong>Pembaruan:</strong> <span id="detail-updated">Simulasi Terkini (2026)</span></div>
+              <div><strong>Sumber:</strong> <span id="detail-source">BMKG, SiPongi+ Kemenhut, BPBD Jatim (Data Simulasi)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOKUS KHUSUS JAWA TIMUR PANEL -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-alert-500/40 p-5 md:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-block bg-alert-100 text-alert-600 text-xs font-extrabold px-2.5 py-0.5 rounded-full mb-1">PEMANTAUAN PRIORITAS PROVINSI</span>
+            <h3 class="text-xl font-extrabold text-forest-900">Fokus Pemantauan Terperinci: Jawa Timur & Kawasan Konservasi</h3>
+            <p class="text-sm text-slate-600">Klik salah satu kawasan konservasi prioritas di bawah ini untuk memusatkan peta ke lokasi ekosistem terkait.</p>
+          </div>
+          <button onclick="focusEastJava()" class="px-4 py-2 bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold rounded-xl transition shrink-0">
+            Tampilkan Marker Kab/Kota Jatim
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div onclick="zoomToConservation(-7.731, 112.578, 'Gunung Arjuno-Welirang')" class="cursor-pointer group bg-forest-50 hover:bg-forest-100 border border-emerald-200 rounded-xl p-4 transition">
+            <div c
